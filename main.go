@@ -215,12 +215,18 @@ func ChainUnaryInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.Un
 func StartHTTPServer(ctx context.Context, grpcEndpoint string) {
 	mux := runtime.NewServeMux()
 
+	// Parse allowed origins from config
+	allowedOrigins := strings.Split(cfg.AllowedOrigins, ",")
+	if len(allowedOrigins) == 0 || (len(allowedOrigins) == 1 && allowedOrigins[0] == "") {
+		allowedOrigins = []string{"*"}
+	}
+
 	c := cors.New(cors.Options{
-		AllowedOrigins:   []string{"*"},                               // Allow all origins for development; restrict in production
-		AllowedMethods:   []string{"GET", "POST", "OPTIONS", "PATCH"}, // Added PATCH
+		AllowedOrigins:   allowedOrigins,
+		AllowedMethods:   []string{"GET", "POST", "OPTIONS", "PATCH", "PUT", "DELETE"},
 		AllowedHeaders:   []string{"Content-Type", "Cache-Control", "Authorization"},
 		AllowCredentials: true,
-		MaxAge:           300, // Preflight cache duration
+		MaxAge:           300,
 	})
 
 	// Wrap mux with CORS handler
@@ -260,7 +266,7 @@ func main() {
 
 	// TLS Configuration
 	var serverOpts []grpc.ServerOption
-	if os.Getenv("ENABLE_TLS") == "false" {
+	if os.Getenv("ENABLE_TLS") == "true" {
 		certFile := os.Getenv("TLS_CERT_PATH")
 		keyFile := os.Getenv("TLS_KEY_PATH")
 		if certFile == "" || keyFile == "" {

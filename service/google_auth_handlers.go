@@ -48,7 +48,6 @@ func (u *UserServiceServiceServer) GoogleSignUp(ctx context.Context, req *proto.
 		if *req.Role == proto.UserRole_ROLE_BNB_OWNER {
 			roleID = int32(proto.UserRole_ROLE_BNB_OWNER)
 		}
-		// Explicitly ignore ADMIN or CUSTOMER_CARE roles for security
 	}
 
 	// Create new user with Google authentication
@@ -116,9 +115,8 @@ func (u *UserServiceServiceServer) GoogleSignUp(ctx context.Context, req *proto.
 	}, nil
 }
 
-// Logout handles user logout by blacklisting the access token and deleting the refresh token
+// Logout handles user logout by blacklisting the access token
 func (u *UserServiceServiceServer) Logout(ctx context.Context, req *proto.LogoutRequest) (*proto.LogoutResponse, error) {
-	// Extract token from context
 	md, ok := metadata.FromIncomingContext(ctx)
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "metadata is not provided")
@@ -200,10 +198,7 @@ func (u *UserServiceServiceServer) GoogleSignIn(ctx context.Context, req *proto.
 		return nil, status.Error(codes.Internal, "failed to store session")
 	}
 
-	// Placeholder for bnbID, as it was not defined in the provided context.
-	// To make the code syntactically correct, bnbID needs to be declared and assigned a value.
-	// For example: var bnbID int32 = 0 // Or retrieve it from user/database
-	var bnbID int32 = 0 // Assuming a default or placeholder value for compilation
+	var bnbID int32 = 0
 
 	return &proto.GoogleSignInResponse{
 		Token:        token,
