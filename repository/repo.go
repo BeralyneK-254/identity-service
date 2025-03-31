@@ -388,7 +388,7 @@ func (r *GormUserServiceRepository) ResetPassword(emailOrPhone, resetCode, newPa
 	}
 
 	// Hash the new password
-	hashedPassword, err := utils.HashPassword(newPassword) // Call the hashing function
+	hashedPassword, err := utils.HashPassword(newPassword)
 	if err != nil {
 		return nil, errors.New("failed to hash password")
 	}
@@ -523,6 +523,6 @@ func (r *GormUserServiceRepository) RestoreUser(userID string) error {
 }
 
 func (r *GormUserServiceRepository) RegisterBnBManager(user *models.User) (*models.User, error) {
-	user.RoleID = 3 // ROLE_BNB_MANAGER
+	user.RoleID = 4 // ROLE_BNB_MANAGER
 	return r.RegisterUser(user)
 }

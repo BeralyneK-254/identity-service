@@ -151,7 +151,7 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 			ip = p.Addr.String()
 		}
 
-		log.Printf("➡️ gRPC Request: Method=%s | IP=%s | Payload=%+v", info.FullMethod, ip, req)
+		log.Printf("gRPC Request: Method=%s | IP=%s | Payload=%+v", info.FullMethod, ip, req)
 
 		resp, err := handler(ctx, req)
 
@@ -259,7 +259,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("🚀 gRPC server listening on %s", cfg.ServerAddress)
+		log.Printf("gRPC server listening on %s", cfg.ServerAddress)
 		if err := grpcServer.Serve(lis); err != nil {
 			log.Fatalf("Failed to serve gRPC: %v", err)
 		}

@@ -14,6 +14,7 @@ type User struct {
 	Password              string         `gorm:"not null" json:"-"`
 	RoleID                int32          `gorm:"not null;default:1" json:"role_id"`
 	DOB                   time.Time      `gorm:"not null" json:"dob"`
+	Gender                string         `gorm:"size:10" json:"gender"`
 	EmailVerified         bool           `gorm:"default:false" json:"email_verified"`
 	EmailVerificationCode string         `gorm:"size:6" json:"-"`
 	PhoneVerified         bool           `gorm:"default:false" json:"phone_verified"`

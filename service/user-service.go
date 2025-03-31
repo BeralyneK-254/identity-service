@@ -61,8 +61,8 @@ func (u *UserServiceServiceServer) ExtractUserIDFromContext(ctx context.Context)
 
 func (u *UserServiceServiceServer) RegisterUser(ctx context.Context, req *proto.RegisterUserRequest) (*proto.RegisterUserResponse, error) {
 	// Validate required fields
-	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" {
-		return nil, status.Error(codes.InvalidArgument, "all fields are required")
+	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" || req.Gender == nil {
+		return nil, status.Error(codes.InvalidArgument, "all fields are required, including gender")
 	}
 
 	// International phone number format
@@ -86,6 +86,7 @@ func (u *UserServiceServiceServer) RegisterUser(ctx context.Context, req *proto.
 	regCustomer := models.User{
 		FullName: req.FullName,
 		Email:    req.Email,
+		Gender:   *req.Gender,
 		Phone:    formattedPhone,
 		Password: hashedPassword,
 		Location: req.Location,
@@ -114,8 +115,8 @@ func (u *UserServiceServiceServer) RegisterUser(ctx context.Context, req *proto.
 // RegisterAdmin handles admin registration
 func (u *UserServiceServiceServer) RegisterAdmin(ctx context.Context, req *proto.RegisterAdminRequest) (*proto.RegisterAdminResponse, error) {
 	// Validate required fields
-	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" {
-		return nil, status.Error(codes.InvalidArgument, "all fields are required")
+	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" || req.Gender == nil {
+		return nil, status.Error(codes.InvalidArgument, "all fields are required, including gender")
 	}
 
 	// International phone number format
@@ -142,6 +143,7 @@ func (u *UserServiceServiceServer) RegisterAdmin(ctx context.Context, req *proto
 		Email:    req.Email,
 		Phone:    formattedPhone,
 		Password: hashedPassword,
+		Gender:   *req.Gender,
 		RoleID:   int32(proto.UserRole_ROLE_ADMIN), // Role set to ADMIN
 		DOB:      dob,
 	}
@@ -166,8 +168,8 @@ func (u *UserServiceServiceServer) RegisterAdmin(ctx context.Context, req *proto
 // RegisterCustomerCare handles customer care registration
 func (u *UserServiceServiceServer) RegisterCustomerCare(ctx context.Context, req *proto.RegisterCustomerCareRequest) (*proto.RegisterAdminResponse, error) {
 	// Validate required fields
-	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" {
-		return nil, status.Error(codes.InvalidArgument, "all fields are required")
+	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" || req.Gender == nil {
+		return nil, status.Error(codes.InvalidArgument, "all fields are required, including gender")
 	}
 
 	// International phone number format
@@ -194,6 +196,7 @@ func (u *UserServiceServiceServer) RegisterCustomerCare(ctx context.Context, req
 		Email:    req.Email,
 		Phone:    formattedPhone,
 		Password: hashedPassword,
+		Gender:   *req.Gender,
 		RoleID:   int32(proto.UserRole_ROLE_CUSTOMER_CARE), // Role set to CUSTOMER_CARE
 		DOB:      dob,
 	}
@@ -218,8 +221,8 @@ func (u *UserServiceServiceServer) RegisterCustomerCare(ctx context.Context, req
 // RegisterBnBOwner handles BnB owner registration
 func (u *UserServiceServiceServer) RegisterBnBOwner(ctx context.Context, req *proto.RegisterBnBOwnerRequest) (*proto.RegisterAdminResponse, error) {
 	// Validate required fields
-	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" {
-		return nil, status.Error(codes.InvalidArgument, "all fields are required")
+	if req.FullName == "" || req.Email == "" || req.Phone == "" || req.Password == "" || req.Gender == nil {
+		return nil, status.Error(codes.InvalidArgument, "all fields are required, including gender")
 	}
 
 	// International phone number format
@@ -246,6 +249,7 @@ func (u *UserServiceServiceServer) RegisterBnBOwner(ctx context.Context, req *pr
 		Email:    req.Email,
 		Phone:    formattedPhone,
 		Password: hashedPassword,
+		Gender:   *req.Gender,
 		RoleID:   int32(proto.UserRole_ROLE_BNB_OWNER), // Role set to BNB_OWNER
 		DOB:      dob,
 	}
@@ -426,6 +430,7 @@ func (u *UserServiceServiceServer) GetUserProfile(ctx context.Context, req *prot
 		Phone:         user.Phone,
 		PhoneVerified: user.PhoneVerified,
 		EmailVerified: user.EmailVerified,
+		Gender:        &user.Gender,
 		Role:          proto.UserRole(user.RoleID),
 		Dob:           user.DOB.Format("2006-01-02"),
 		Location:      user.Location,

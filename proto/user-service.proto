@@ -162,6 +162,7 @@ message UserProfile {
   optional string profile_image = 16;
   optional string bio = 17; // Added bio field
   optional string interests = 18; // Added interests field
+  optional string gender = 19;
 }
 
 // Base registration - UPDATED WITH LOCATION FIELD
@@ -174,6 +175,7 @@ message RegisterUserRequest {
   string location = 6;
   optional string bio = 7; // Added bio field
   optional string interests = 8; // Added interests field
+  optional string gender = 9;
 }
 
 message RegisterUserResponse {
@@ -193,6 +195,7 @@ message RegisterAdminRequest {
   string location = 7;
   optional string bio = 8; // Added bio field
   optional string interests = 9; // Added interests field
+  optional string gender = 10;
 }
 
 // Customer care registration
@@ -206,6 +209,7 @@ message RegisterCustomerCareRequest {
   string location = 7;
   optional string bio = 8; // Added bio field
   optional string interests = 9; // Added interests field
+  optional string gender = 10;
 }
 
 // BnB owner registration
@@ -220,6 +224,7 @@ message RegisterBnBOwnerRequest {
   string location = 8;
   optional string bio = 9; // Added bio field
   optional string interests = 10; // Added interests field
+  optional string gender = 11;
 }
 
 // Shared response for privileged registrations
@@ -259,6 +264,7 @@ message UpdateUserProfileRequest {
   optional string profile_image = 8;
   optional string bio = 9; // Added bio field
   optional string interests = 10; // Added interests field
+  optional string gender = 11;
 }
 
 message UpdateUserProfileResponse {
