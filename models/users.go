@@ -22,6 +22,7 @@ type User struct {
 	AccountStatus         int32          `gorm:"default:1" json:"account_status"`
 	PassResetCode         string         `gorm:"size:20" json:"-"`
 	Location              string         `gorm:"size:255" json:"location"`
+	Address               string         `gorm:"size:255" json:"address"`
 	IsActive              bool           `gorm:"default:true" json:"is_active"`
 	CreatedAt             time.Time      `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt             time.Time      `gorm:"autoUpdateTime" json:"updated_at"`

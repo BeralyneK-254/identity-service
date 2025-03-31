@@ -90,8 +90,14 @@ func (u *UserServiceServiceServer) RegisterUser(ctx context.Context, req *proto.
 		Phone:    formattedPhone,
 		Password: hashedPassword,
 		Location: req.Location,
-		RoleID:   int32(proto.UserRole_ROLE_CUSTOMER),
-		DOB:      dob,
+		Address: func() string {
+			if req.Address != nil {
+				return *req.Address
+			}
+			return ""
+		}(),
+		RoleID: int32(proto.UserRole_ROLE_CUSTOMER),
+		DOB:    dob,
 	}
 
 	// Save user to the database
@@ -434,6 +440,7 @@ func (u *UserServiceServiceServer) GetUserProfile(ctx context.Context, req *prot
 		Role:          proto.UserRole(user.RoleID),
 		Dob:           user.DOB.Format("2006-01-02"),
 		Location:      user.Location,
+		Address:       &user.Address,
 		ProfileImage:  &user.ProfileImage,
 		Bio:           &user.Bio,
 		Interests:     &user.Interests,
@@ -523,6 +530,7 @@ func (u *UserServiceServiceServer) GetAllUsers(ctx context.Context, req *proto.G
 func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *proto.UpdateUserProfileRequest) (*proto.UpdateUserProfileResponse, error) {
 	redisClient := database.RedisInstance()
 
+	// Extract user ID from token
 	md, ok := metadata.FromIncomingContext(ctx)
 	if !ok {
 		return nil, status.Errorf(codes.Unauthenticated, "metadata is not provided")
@@ -543,26 +551,20 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 		return nil, status.Errorf(codes.Unauthenticated, "invalid token: %v", err)
 	}
 
-	req.UserId = strconv.Itoa(userID)
-
-	// Validate required fields
+	// Validate user ID
 	if userID == 0 {
 		return nil, status.Error(codes.InvalidArgument, "user ID is required")
 	}
 
 	// Check if at least one field is being updated
 	if req.FullName == nil && req.Email == nil && req.Phone == nil && req.Dob == nil &&
-		req.BusinessLicense == nil && req.ProfileImage == nil && req.Bio == nil && req.Interests == nil {
+		req.BusinessLicense == nil && req.ProfileImage == nil && req.Bio == nil &&
+		req.Interests == nil && req.Gender == nil && req.Address == nil && req.Location == "" {
 		return nil, status.Error(codes.InvalidArgument, "at least one field must be updated")
 	}
 
 	// Fetch existing user from DB
-	userIDInt, err := strconv.Atoi(req.UserId)
-	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "invalid user ID")
-	}
-
-	user, err := u.userServiceRepo.GetUserProfile(userIDInt)
+	user, err := u.userServiceRepo.GetUserProfile(userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, status.Error(codes.NotFound, "user not found")
@@ -570,16 +572,38 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 		return nil, status.Error(codes.Internal, "database error")
 	}
 
+	// Track if email or phone changed (for verification reset)
+	emailChanged := false
+	phoneChanged := false
+
 	// Update fields if provided
 	if req.FullName != nil {
 		user.FullName = *req.FullName
 	}
+
 	if req.Email != nil {
+		// Validate email format
+		if !strings.Contains(*req.Email, "@") {
+			return nil, status.Error(codes.InvalidArgument, "invalid email format")
+		}
+		if user.Email != *req.Email {
+			emailChanged = true
+		}
 		user.Email = *req.Email
 	}
+
 	if req.Phone != nil {
-		user.Phone = *req.Phone
+		// Format phone to international format
+		formattedPhone, err := utils.FormatMobileNoToInternational(*req.Phone)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid phone number format")
+		}
+		if user.Phone != formattedPhone {
+			phoneChanged = true
+		}
+		user.Phone = formattedPhone
 	}
+
 	if req.Dob != nil {
 		parsedDob, err := time.Parse("2006-01-02", *req.Dob)
 		if err != nil {
@@ -587,21 +611,41 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 		}
 		user.DOB = parsedDob
 	}
+
 	if req.ProfileImage != nil {
 		user.ProfileImage = *req.ProfileImage
 	}
+
 	if req.Bio != nil {
 		user.Bio = *req.Bio
 	}
+
 	if req.Interests != nil {
 		user.Interests = *req.Interests
 	}
+
 	if req.Location != "" {
 		user.Location = req.Location
 	}
 
+	if req.Gender != nil {
+		user.Gender = *req.Gender
+	}
+
+	if req.Address != nil {
+		user.Address = *req.Address
+	}
+
+	// Reset verification status if email or phone changed
+	if emailChanged {
+		user.EmailVerified = false
+	}
+	if phoneChanged {
+		user.PhoneVerified = false
+	}
+
 	// Save updated user profile
-	updatedUser, err := u.userServiceRepo.UpdateUserProfile(userIDInt, user)
+	updatedUser, err := u.userServiceRepo.UpdateUserProfile(userID, user)
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate key") {
 			return nil, status.Error(codes.AlreadyExists, "email or phone already exists")
@@ -610,21 +654,28 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 	}
 
 	// Invalidate Redis cache
-	cacheKey := fmt.Sprintf("user_profile:%s", req.UserId)
+	cacheKey := fmt.Sprintf("user_profile:%d", userID)
 	redisClient.Del(ctx, cacheKey)
 
-	// Convert to proto UserProfile
+	// Convert to proto UserProfile with all fields
 	profile := &proto.UserProfile{
-		UserId:       strconv.Itoa(int(updatedUser.UserID)),
-		FullName:     updatedUser.FullName,
-		Email:        updatedUser.Email,
-		Phone:        updatedUser.Phone,
-		Role:         proto.UserRole(updatedUser.RoleID),
-		Dob:          updatedUser.DOB.Format("2006-01-02"),
-		Location:     updatedUser.Location,
-		ProfileImage: &updatedUser.ProfileImage,
-		Bio:          &updatedUser.Bio,
-		Interests:    &updatedUser.Interests,
+		UserId:        strconv.Itoa(int(updatedUser.UserID)),
+		FullName:      updatedUser.FullName,
+		Email:         updatedUser.Email,
+		Phone:         updatedUser.Phone,
+		PhoneVerified: updatedUser.PhoneVerified,
+		EmailVerified: updatedUser.EmailVerified,
+		Role:          proto.UserRole(updatedUser.RoleID),
+		Dob:           updatedUser.DOB.Format("2006-01-02"),
+		AccountStatus: updatedUser.AccountStatus,
+		Location:      updatedUser.Location,
+		ProfileImage:  &updatedUser.ProfileImage,
+		Bio:           &updatedUser.Bio,
+		Interests:     &updatedUser.Interests,
+		Gender:        &updatedUser.Gender,
+		Address:       &updatedUser.Address,
+		CreatedAt:     timestamppb.New(updatedUser.CreatedAt),
+		UpdatedAt:     timestamppb.New(updatedUser.UpdatedAt),
 	}
 
 	return &proto.UpdateUserProfileResponse{

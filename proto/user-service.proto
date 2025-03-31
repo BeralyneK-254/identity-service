@@ -163,6 +163,7 @@ message UserProfile {
   optional string bio = 17; // Added bio field
   optional string interests = 18; // Added interests field
   optional string gender = 19;
+  optional string address = 20;
 }
 
 // Base registration - UPDATED WITH LOCATION FIELD
@@ -176,6 +177,7 @@ message RegisterUserRequest {
   optional string bio = 7; // Added bio field
   optional string interests = 8; // Added interests field
   optional string gender = 9;
+  optional string address = 10;
 }
 
 message RegisterUserResponse {
@@ -265,6 +267,7 @@ message UpdateUserProfileRequest {
   optional string bio = 9; // Added bio field
   optional string interests = 10; // Added interests field
   optional string gender = 11;
+  optional string address = 12;
 }
 
 message UpdateUserProfileResponse {

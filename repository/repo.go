@@ -217,17 +217,33 @@ func (r *GormUserServiceRepository) UpdateUserProfile(userID int, user *models.U
 	if user.Location != "" {
 		updateData["location"] = user.Location
 	}
+	if user.Address != "" {
+		updateData["address"] = user.Address
+	}
+	if user.Gender != "" {
+		updateData["gender"] = user.Gender
+	}
 	if user.Interests != "" {
 		updateData["interests"] = user.Interests
 	}
 	if user.Bio != "" {
-		updateData["bio"] = user.Bio // Fixed: Add bio to updateData
+		updateData["bio"] = user.Bio
 	}
 	if user.ProfileImage != "" {
 		updateData["profile_image"] = user.ProfileImage
 		log.Printf("Preparing to update profile_image to: %s", user.ProfileImage) // Debug log
 	} else {
 		log.Printf("ProfileImage is empty or unchanged for userID: %d", userID)
+	}
+
+	// Handle verification status updates (these can be explicitly set to false)
+	if !user.EmailVerified && existingUser.EmailVerified {
+		updateData["email_verified"] = false
+		log.Printf("Resetting email_verified to false for userID: %d", userID)
+	}
+	if !user.PhoneVerified && existingUser.PhoneVerified {
+		updateData["phone_verified"] = false
+		log.Printf("Resetting phone_verified to false for userID: %d", userID)
 	}
 
 	// Perform update if there are changes
