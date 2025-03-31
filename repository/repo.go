@@ -35,6 +35,11 @@ type UserServiceRepository interface {
 	RegisterCustomerCare(user *models.User) (*models.User, error)
 	RegisterBnBOwner(user *models.User) (*models.User, error)
 	RegisterBnBManager(user *models.User) (*models.User, error)
+
+	// Google authentication methods
+	GetUserByGoogleID(googleID string) (*models.User, error)
+	RegisterUserWithGoogle(user *models.User) (*models.User, error)
+	GetUserByEmail(email string) (*models.User, error)
 }
 
 // GormUserServiceRepository is a GORM-based implementation of UserServiceRepository.
@@ -541,4 +546,58 @@ func (r *GormUserServiceRepository) RestoreUser(userID string) error {
 func (r *GormUserServiceRepository) RegisterBnBManager(user *models.User) (*models.User, error) {
 	user.RoleID = 4 // ROLE_BNB_MANAGER
 	return r.RegisterUser(user)
+}
+
+// GetUserByGoogleID retrieves a user by their Google ID
+func (r *GormUserServiceRepository) GetUserByGoogleID(googleID string) (*models.User, error) {
+	var user models.User
+	err := r.db.Where("google_id = ?", googleID).First(&user).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("user not found with Google ID")
+		}
+		return nil, fmt.Errorf("database error: %w", err)
+	}
+	return &user, nil
+}
+
+// GetUserByEmail retrieves a user by their email address
+func (r *GormUserServiceRepository) GetUserByEmail(email string) (*models.User, error) {
+	var user models.User
+	err := r.db.Where("email = ?", email).First(&user).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("user not found with email")
+		}
+		return nil, fmt.Errorf("database error: %w", err)
+	}
+	return &user, nil
+}
+
+// RegisterUserWithGoogle creates a new user with Google authentication
+func (r *GormUserServiceRepository) RegisterUserWithGoogle(user *models.User) (*models.User, error) {
+	// Set auth provider to google
+	user.AuthProvider = "google"
+
+	// Start transaction
+	tx := r.db.Begin()
+	if tx.Error != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", tx.Error)
+	}
+
+	// Create user
+	if err := tx.Create(user).Error; err != nil {
+		tx.Rollback()
+		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "Duplicate entry") {
+			return nil, fmt.Errorf("email or Google account already registered")
+		}
+		return nil, fmt.Errorf("failed to register user with Google: %w", err)
+	}
+
+	// Commit transaction
+	if err := tx.Commit().Error; err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	return user, nil
 }

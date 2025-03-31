@@ -5,6 +5,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 	"user-service/config"
@@ -18,6 +19,7 @@ import (
 	"github.com/rs/cors"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
@@ -29,8 +31,7 @@ const rateLimit = 5
 
 var cfg *config.Config
 
-// -------------------- Rate Limiting --------------------
-
+// Rate Limiting
 type RateLimiter struct {
 	tokens       int
 	lastRefill   time.Time
@@ -69,7 +70,7 @@ func (rl *RateLimiter) AllowRequest() bool {
 
 var rateLimiters = make(map[string]*RateLimiter)
 
-// -------------------- Interceptors --------------------
+// Interceptors
 
 func AuthInterceptor(ctx context.Context) (context.Context, error) {
 	md, ok := metadata.FromIncomingContext(ctx)
@@ -90,6 +91,8 @@ func AuthInterceptor(ctx context.Context) (context.Context, error) {
 		"/user.UserService/RegisterBnBOwner":     true,
 		"/user.UserService/RequestPasswordReset": true,
 		"/user.UserService/ResetPassword":        true,
+		"/user.UserService/GoogleSignUp":         true,
+		"/user.UserService/GoogleSignIn":         true,
 	}
 
 	if unprotected[method] {
@@ -109,6 +112,12 @@ func AuthInterceptor(ctx context.Context) (context.Context, error) {
 	claims, err := utils.ParseToken(token, false)
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "invalid token: %v", err)
+	}
+
+	// Check if token is blacklisted
+	redisClient := database.RedisInstance()
+	if utils.IsTokenBlacklisted(ctx, redisClient, token) {
+		return nil, status.Error(codes.Unauthenticated, "token has been revoked")
 	}
 
 	ctx = context.WithValue(ctx, utils.UserIDKey, claims.UserID)
@@ -151,7 +160,7 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 			ip = p.Addr.String()
 		}
 
-		log.Printf("gRPC Request: Method=%s | IP=%s | Payload=%+v", info.FullMethod, ip, req)
+		log.Printf("gRPC Request: Method=%s | IP=%s", info.FullMethod, ip)
 
 		resp, err := handler(ctx, req)
 
@@ -201,7 +210,7 @@ func ChainUnaryInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.Un
 	}
 }
 
-// -------------------- HTTP Gateway --------------------
+// HTTP Gateway
 
 func StartHTTPServer(ctx context.Context, grpcEndpoint string) {
 	mux := runtime.NewServeMux()
@@ -223,13 +232,20 @@ func StartHTTPServer(ctx context.Context, grpcEndpoint string) {
 		log.Fatalf("Failed to start HTTP gateway: %v", err)
 	}
 
-	log.Println("HTTP server listening on :9090")
-	if err := http.ListenAndServe(":9090", handler); err != nil {
-		log.Fatalf("Failed to serve HTTP: %v", err)
+	log.Println("Serving gRPC-Gateway on http://0.0.0.0:9090")
+
+	if os.Getenv("ENABLE_TLS") == "true" {
+		if err := http.ListenAndServe(":9090", handler); err != nil {
+			log.Fatalf("failed to serve: %v", err)
+		}
+	} else {
+		if err := http.ListenAndServe(":9090", handler); err != nil {
+			log.Fatalf("failed to serve: %v", err)
+		}
 	}
 }
 
-// -------------------- Main --------------------
+// Main
 
 func main() {
 	cfg = config.LoadConfig()
@@ -240,22 +256,54 @@ func main() {
 	}
 
 	userRepo := repository.NewUserServiceRepository(db)
-	userServiceServer := service.NewUserServiceServer(userRepo)
+	userServiceServer := service.NewUserServiceServer(userRepo, cfg.GoogleClientID)
 
-	grpcServer := grpc.NewServer(
-		grpc.UnaryInterceptor(
-			ChainUnaryInterceptors(
-				LoggingInterceptor(),
-				CombinedInterceptor(),
-			),
-		),
+	// TLS Configuration
+	var serverOpts []grpc.ServerOption
+	if os.Getenv("ENABLE_TLS") == "false" {
+		certFile := os.Getenv("TLS_CERT_PATH")
+		keyFile := os.Getenv("TLS_KEY_PATH")
+		if certFile == "" || keyFile == "" {
+			log.Fatal("TLS enabled but certificate paths not set")
+		}
+		creds, err := credentials.NewServerTLSFromFile(certFile, keyFile)
+		if err != nil {
+			log.Fatalf("Failed to generate credentials: %v", err)
+		}
+		serverOpts = append(serverOpts, grpc.Creds(creds))
+		log.Println("TLS Enabled for gRPC Server")
+	}
+
+	//interceptors
+	serverOpts = append(serverOpts,
+		grpc.UnaryInterceptor(ChainUnaryInterceptors(
+			LoggingInterceptor(),
+			func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
+				newCtx, err := AuthInterceptor(ctx)
+				if err != nil {
+					return nil, err
+				}
+				return handler(newCtx, req)
+			},
+			func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
+				newCtx, err := RateLimitInterceptor(ctx)
+				if err != nil {
+					return nil, err
+				}
+				return handler(newCtx, req)
+			},
+		)),
 	)
+
+	// Create a gRPC server object
+	grpcServer := grpc.NewServer(serverOpts...)
 
 	proto.RegisterUserServiceServer(grpcServer, userServiceServer)
 
+	// Create a listener on TCP port
 	lis, err := net.Listen("tcp", cfg.ServerAddress)
 	if err != nil {
-		log.Fatalf("Failed to listen: %v", err)
+		log.Fatalf("failed to listen: %v", err)
 	}
 
 	go func() {

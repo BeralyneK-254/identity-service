@@ -1,11 +1,11 @@
 package utils
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/rand"
+	"math/big"
 	"strings"
-	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -34,16 +34,20 @@ func CheckPasswordHash(password, hash string) bool {
 	return err == nil
 }
 
+// GenerateRandomCode generates a cryptographically secure random 6-digit code
 func GenerateRandomCode() string {
-	codeLength := 6
-	rand.Seed(time.Now().UnixNano())
 	const charset = "0123456789"
+	const codeLength = 6
+
 	code := make([]byte, codeLength)
 	for i := range code {
-		code[i] = charset[rand.Intn(len(charset))]
+		num, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
+		if err != nil {
+			fmt.Printf("Error generating random code: %v\n", err)
+			return ""
+		}
+		code[i] = charset[num.Int64()]
 	}
-	generatedCode := string(code)
-	fmt.Printf("Generated Code: %s (Length: %d)\n", generatedCode, len(generatedCode))
-	// Debug log
-	return generatedCode
+
+	return string(code)
 }

@@ -2,6 +2,7 @@ package utils
 
 import (
 	"errors"
+	"fmt"
 	"time"
 	"user-service/config"
 
@@ -15,7 +16,7 @@ type contextKey string
 const (
 	UserIDKey contextKey = "user_id"
 	RoleIDKey contextKey = "role_id"
-	BnBIDKey  contextKey = "bnb_id" // Added BnBIDKey
+	BnBIDKey  contextKey = "bnb_id"
 )
 
 var (
@@ -32,12 +33,11 @@ type Claims struct {
 
 // GenerateJWT generates an access and refresh token
 func GenerateJWT(userID int, roleID int32) (string, string, error) {
-	// Create the access token
 	accessTokenClaims := &Claims{
 		UserID: userID,
 		RoleID: roleID,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour * 1)), // 1 hour
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour * 1)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	}
@@ -73,6 +73,9 @@ func ParseToken(tokenString string, isRefresh bool) (*Claims, error) {
 	}
 
 	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
 		return secret, nil
 	})
 
@@ -94,7 +97,6 @@ func ExtractJWT(tokenString string, isRefresh bool) (int, int32, error) {
 		secret = []byte(cfg.JWTRefreshKey)
 	}
 
-	// Parse the token using the same Claims struct as in user-service
 	claims := &Claims{}
 	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
 		return secret, nil

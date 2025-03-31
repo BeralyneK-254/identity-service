@@ -25,10 +25,14 @@ import (
 type UserServiceServiceServer struct {
 	proto.UnimplementedUserServiceServer
 	userServiceRepo repository.UserServiceRepository
+	googleClientID  string
 }
 
-func NewUserServiceServer(userServiceRepo repository.UserServiceRepository) *UserServiceServiceServer {
-	return &UserServiceServiceServer{userServiceRepo: userServiceRepo}
+func NewUserServiceServer(userServiceRepo repository.UserServiceRepository, googleClientID string) *UserServiceServiceServer {
+	return &UserServiceServiceServer{
+		userServiceRepo: userServiceRepo,
+		googleClientID:  googleClientID,
+	}
 }
 
 func (u *UserServiceServiceServer) ExtractUserIDFromContext(ctx context.Context) (int, error) {
@@ -109,11 +113,9 @@ func (u *UserServiceServiceServer) RegisterUser(ctx context.Context, req *proto.
 		return nil, status.Error(codes.Internal, "failed to register user")
 	}
 
-	//Generate
-
 	// Return response
 	return &proto.RegisterUserResponse{
-		UserId:  strconv.Itoa(int(user.UserID)), // Ensure correct ID type
+		UserId:  strconv.Itoa(int(user.UserID)),
 		Message: "User registered successfully",
 	}, nil
 }
@@ -282,25 +284,25 @@ func (u *UserServiceServiceServer) LoginUser(ctx context.Context, req *proto.Log
 
 	// Validate required fields
 	if req.EmailOrPhone == "" || req.Password == "" {
-		return nil, status.Error(codes.InvalidArgument, "email/phone and password are required")
+		return nil, status.Error(codes.InvalidArgument, "email or phone and password are required")
 	}
 
 	// Normalize phone format
-	formattedInput := req.EmailOrPhone
-	if strings.HasPrefix(req.EmailOrPhone, "07") {
-		formattedInput = "254" + req.EmailOrPhone[1:]
+	formattedInput, err := utils.FormatMobileNoToInternational(req.EmailOrPhone)
+	if err != nil {
+		formattedInput = req.EmailOrPhone
 	}
 
 	// Implement rate limiting to prevent brute force attacks
 	failedAttemptsKey := fmt.Sprintf("failed_login:%s", formattedInput)
 	attempts, _ := redisClient.Get(ctx, failedAttemptsKey).Int()
-	if attempts >= 5 { // Block user after 5 failed attempts
+	if attempts >= 10 { // Block user after 10 failed attempts
 		return nil, status.Error(codes.ResourceExhausted, "too many failed login attempts, please try again later")
 	}
 
 	// Fetch user from DB
 	var user models.User
-	err := u.userServiceRepo.GetUserByEmailOrPhone(&user, formattedInput)
+	err = u.userServiceRepo.GetUserByEmailOrPhone(&user, formattedInput)
 	if err != nil {
 		return nil, status.Error(codes.NotFound, "user not found")
 	}
@@ -321,7 +323,7 @@ func (u *UserServiceServiceServer) LoginUser(ctx context.Context, req *proto.Log
 		return nil, status.Error(codes.Internal, "failed to generate token")
 	}
 
-	// Store refresh token in Redis (valid for 7 days)
+	// Store refresh token in Redis
 	refreshKey := fmt.Sprintf("refresh_token:%d", user.UserID)
 	err = redisClient.Set(ctx, refreshKey, refreshToken, 7*24*time.Hour).Err()
 	if err != nil {
@@ -345,13 +347,12 @@ func (u *UserServiceServiceServer) ResetPassword(ctx context.Context, req *proto
 		return nil, status.Errorf(codes.InvalidArgument, "All fields are required")
 	}
 
-	// Call the repository function to update the password
 	_, err := u.userServiceRepo.ResetPassword(emailOrPhone, resetCode, newPassword)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to reset password: %v", err)
 	}
 
-	// Return success response
+	// success response
 	return &proto.ResetPasswordResponse{
 		Message: "Password reset successfully",
 	}, nil
@@ -365,7 +366,6 @@ func (u *UserServiceServiceServer) RequestPasswordReset(ctx context.Context, req
 		return nil, status.Errorf(codes.InvalidArgument, "All fields are required")
 	}
 
-	// Call the repository function to request password reset
 	err := u.userServiceRepo.RequestPasswordReset(emailOrPhone)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to request password reset: %v", err)
@@ -381,7 +381,7 @@ func (u *UserServiceServiceServer) RequestPasswordReset(ctx context.Context, req
 func (u *UserServiceServiceServer) GetUserProfile(ctx context.Context, req *proto.GetUserProfileRequest) (*proto.UserProfile, error) {
 	redisClient := database.RedisInstance()
 
-	// --- Extract Metadata and Token ---
+	// Extract Metadata and Token
 	md, ok := metadata.FromIncomingContext(ctx)
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "metadata is not provided")
@@ -406,7 +406,7 @@ func (u *UserServiceServiceServer) GetUserProfile(ctx context.Context, req *prot
 		return nil, status.Error(codes.PermissionDenied, "insufficient privileges")
 	}
 
-	// --- Check Redis Cache ---
+	// Check Redis Cache
 	cacheKey := fmt.Sprintf("user_profile:%d", userID)
 	cachedProfile, err := redisClient.Get(ctx, cacheKey).Result()
 	if err == nil {
@@ -414,12 +414,10 @@ func (u *UserServiceServiceServer) GetUserProfile(ctx context.Context, req *prot
 		if jsonErr := json.Unmarshal([]byte(cachedProfile), &cached); jsonErr == nil {
 			return &cached, nil
 		}
-		// Optional: log JSON unmarshal error
 	} else if err != redis.Nil {
-		// Optional: log Redis error
 	}
 
-	// --- Get from DB ---
+	// Get from DB
 	user, err := u.userServiceRepo.GetUserProfile(int(userID))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

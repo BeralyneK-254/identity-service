@@ -133,6 +133,27 @@ service UserService {
       body: "*"
     };
   }
+  
+  // Google authentication endpoints
+  rpc GoogleSignUp(GoogleSignUpRequest) returns (GoogleSignUpResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/google-signup"
+      body: "*"
+    };
+  }
+  
+  rpc GoogleSignIn(GoogleSignInRequest) returns (GoogleSignInResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/google-signin"
+      body: "*"
+    };
+  }
+	rpc Logout(LogoutRequest) returns (LogoutResponse) {
+		option (google.api.http) = {
+			post: "/v1/auth/logout"
+			body: "*"
+		};
+	}
 }
 
 enum UserRole {
@@ -160,10 +181,12 @@ message UserProfile {
   optional bool business_license_verified = 14;
   string location = 15;
   optional string profile_image = 16;
-  optional string bio = 17; // Added bio field
-  optional string interests = 18; // Added interests field
+  optional string bio = 17;
+  optional string interests = 18;
   optional string gender = 19;
   optional string address = 20;
+  optional string google_id = 21;
+  string auth_provider = 22;
 }
 
 // Base registration - UPDATED WITH LOCATION FIELD
@@ -174,8 +197,8 @@ message RegisterUserRequest {
   string password = 4;
   string dob = 5;
   string location = 6;
-  optional string bio = 7; // Added bio field
-  optional string interests = 8; // Added interests field
+  optional string bio = 7;
+  optional string interests = 8;
   optional string gender = 9;
   optional string address = 10;
 }
@@ -195,8 +218,8 @@ message RegisterAdminRequest {
   string dob = 5;
   string admin_secret = 6;
   string location = 7;
-  optional string bio = 8; // Added bio field
-  optional string interests = 9; // Added interests field
+  optional string bio = 8;
+  optional string interests = 9;
   optional string gender = 10;
 }
 
@@ -208,9 +231,9 @@ message RegisterCustomerCareRequest {
   string password = 4;
   string dob = 5;
   string admin_secret = 6;
-  string location = 7;
-  optional string bio = 8; // Added bio field
-  optional string interests = 9; // Added interests field
+  string location = 7;  
+  optional string bio = 8;
+  optional string interests = 9;
   optional string gender = 10;
 }
 
@@ -224,8 +247,8 @@ message RegisterBnBOwnerRequest {
   string business_license = 6;
   optional string admin_notes = 7;
   string location = 8;
-  optional string bio = 9; // Added bio field
-  optional string interests = 10; // Added interests field
+  optional string bio = 9;
+  optional string interests = 10;
   optional string gender = 11;
 }
 
@@ -264,8 +287,8 @@ message UpdateUserProfileRequest {
   optional string business_license = 6;
   string location = 7;
   optional string profile_image = 8;
-  optional string bio = 9; // Added bio field
-  optional string interests = 10; // Added interests field
+  optional string bio = 9;
+  optional string interests = 10;
   optional string gender = 11;
   optional string address = 12;
 }
@@ -397,4 +420,42 @@ message RestoreUserRequest {
 message RestoreUserResponse {
   string message = 1;
   bool is_active = 2;
+}
+
+// Google authentication messages
+message GoogleSignUpRequest {
+  string id_token = 1;
+  optional string location = 2;
+  optional string bio = 3;
+  optional string interests = 4;
+  optional string gender = 5;
+  optional string address = 6;
+  optional UserRole role = 7; // Optional role, defaults to CUSTOMER if not provided
+}
+
+message GoogleSignUpResponse {
+  string user_id = 1;
+  string message = 2;
+  string token = 3;
+  string refresh_token = 4;
+  string role = 5;
+}
+
+message GoogleSignInRequest {
+  string id_token = 1;
+}
+
+message GoogleSignInResponse {
+	string token = 1;
+	string refresh_token = 2;
+	string role = 3;
+	int32 bnb_id = 4; // Optional, only for BnB owners
+}
+
+message LogoutRequest {
+	// Token is extracted from the Authorization header, so body can be empty
+}
+
+message LogoutResponse {
+	string message = 1;
 }

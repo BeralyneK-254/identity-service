@@ -12,47 +12,51 @@ services:
 
     environment:
 
-      SERVER_ADDRESS: "0.0.0.0:50050"
+      SERVER_ADDRESS: ${SERVER_ADDRESS:-0.0.0.0:50050}
 
       # JWT Configuration
-      JWT_KEY: "734873rgejhvasjhvdsaytdfadhasdvsghdasgcsaghxc"
-      JWT_PRIVATE_KEY: "2u2Uv2ZbGCvXq6MsFu8BxSg1MuZQevVav/YLop+LCxs="
+      JWT_KEY: ${JWT_SECRET_KEY}
+      JWT_PRIVATE_KEY: ${JWT_REFRESH_KEY}
       TOKEN_TTL: "86400"
-      JWT_SECRET_KEY: "734873rgejhvasjhvdsaytdfadhasdvsghdasgcsaghxc"
-      JWT_REFRESH_KEY: "2u2Uv2ZbGCvXq6MsFu8BxSg1MuZQevVav/YLop+LCxs="
-      ACCESS_KEY: "2u2Uv2ZbGCvXq6MsFu8BxSg1MuZQevVav/YLop+LCxs="
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_REFRESH_KEY: ${JWT_REFRESH_KEY}
+      ACCESS_KEY: ${ACCESS_KEY}
       
-      # # Database Configuration
-      # DB_HOST: "69.30.235.139"
-      # DB_PORT: "10243"
-      # DB_USERNAME: "admin"
-      # DB_PASSWORD: "bH3jMDM1"
-      # DB_NAME: "user_service"
-
-            # Database Configuration
-      DB_HOST: hkup-db-service
-      DB_PORT: 3306
-      MYSQL_USER: hkupuser
-      MYSQL_PASSWORD: hkuppass2030
-      MYSQL_DATABASE: auth_service_db
+      # Database Configuration
+      DB_HOST: ${DB_HOST:-hkup-db-service}
+      DB_PORT: ${DB_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
 
       
       # Redis Configuration
-      REDIS_HOST: "redis-ec" 
-      REDIS_PORT: "6379"
+      REDIS_HOST: ${REDIS_HOST:-redis-ec}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DB: ${REDIS_DB:-0}
 
       # SMTP for Email Services
-      SEND_EMAIL: "unitedzone.info@gmail.com"
-      EMAIL_PASSWORD: "nyhs ezua ylsg lvtz"
-      SMTP_SERVER: "smtp.gmail.com"
-      SMTP_PORT: "587"
+      SEND_EMAIL: ${SEND_EMAIL}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD}
+      SMTP_SERVER: ${SMTP_SERVER:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
 
       # SMS Endpoints
-      AUTH_USERNAME: "254708044618"
-      AUTH_PASSWORD: "Daniel2024#"
-      SENDER_ID: "MAXGAS"
-      AUTH_URL: "https://auth.wasiliana.co.ke/auth/api-key"
-      SMS_TRANSACTIONAL: "https://sms-service.wasiliana.co.ke/message/send/transactional"
+      AUTH_USERNAME: ${AUTH_USERNAME}
+      AUTH_PASSWORD: ${AUTH_PASSWORD}
+      SENDER_ID: ${SENDER_ID:-MAXGAS}
+      AUTH_URL: ${AUTH_URL:-https://auth.wasiliana.co.ke/auth/api-key}
+      SMS_TRANSACTIONAL: ${SMS_TRANSACTIONAL:-https://sms-service.wasiliana.co.ke/message/send/transactional}
+      
+      # Google OAuth
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      
+      # Encryption
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      
+      # CORS
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
 
     networks:
       - e-c-deployerscript_e-commerce-network  # Ensure the network exists
