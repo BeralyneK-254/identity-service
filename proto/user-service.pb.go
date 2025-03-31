@@ -290,7 +290,7 @@ func (x *UserProfile) GetAuthProvider() string {
 	return ""
 }
 
-// Base registration - UPDATED WITH LOCATION FIELD
+// Base registration
 type RegisterUserRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FullName      string                 `protobuf:"bytes,1,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
@@ -826,7 +826,7 @@ func (x *RegisterBnBOwnerRequest) GetGender() string {
 	return ""
 }
 
-// Shared response for privileged registrations
+// response for privileged
 type RegisterAdminResponse struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	UserId                string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -1075,6 +1075,7 @@ type UpdateUserProfileRequest struct {
 	Interests       *string                `protobuf:"bytes,10,opt,name=interests,proto3,oneof" json:"interests,omitempty"`
 	Gender          *string                `protobuf:"bytes,11,opt,name=gender,proto3,oneof" json:"gender,omitempty"`
 	Address         *string                `protobuf:"bytes,12,opt,name=address,proto3,oneof" json:"address,omitempty"`
+	IsActive        *bool                  `protobuf:"varint,13,opt,name=is_active,json=isActive,proto3,oneof" json:"is_active,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1191,6 +1192,13 @@ func (x *UpdateUserProfileRequest) GetAddress() string {
 		return *x.Address
 	}
 	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetIsActive() bool {
+	if x != nil && x.IsActive != nil {
+		return *x.IsActive
+	}
+	return false
 }
 
 type UpdateUserProfileResponse struct {
@@ -2456,7 +2464,7 @@ type GoogleSignUpRequest struct {
 	Interests     *string                `protobuf:"bytes,4,opt,name=interests,proto3,oneof" json:"interests,omitempty"`
 	Gender        *string                `protobuf:"bytes,5,opt,name=gender,proto3,oneof" json:"gender,omitempty"`
 	Address       *string                `protobuf:"bytes,6,opt,name=address,proto3,oneof" json:"address,omitempty"`
-	Role          *UserRole              `protobuf:"varint,7,opt,name=role,proto3,enum=user.UserRole,oneof" json:"role,omitempty"` // Optional role, defaults to CUSTOMER if not provided
+	Role          *UserRole              `protobuf:"varint,7,opt,name=role,proto3,enum=user.UserRole,oneof" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2665,7 +2673,7 @@ type GoogleSignInResponse struct {
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
 	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	Role          string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
-	BnbId         int32                  `protobuf:"varint,4,opt,name=bnb_id,json=bnbId,proto3" json:"bnb_id,omitempty"` // Optional, only for BnB owners
+	BnbId         int32                  `protobuf:"varint,4,opt,name=bnb_id,json=bnbId,proto3" json:"bnb_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2938,7 +2946,7 @@ const file_user_service_proto_rawDesc = "" +
 	"\x06bnb_id\x18\x04 \x01(\x03H\x00R\x05bnbId\x88\x01\x01B\t\n" +
 	"\a_bnb_id\"0\n" +
 	"\x15GetUserProfileRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x8c\x04\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xbc\x04\n" +
 	"\x18UpdateUserProfileRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12 \n" +
 	"\tfull_name\x18\x02 \x01(\tH\x00R\bfullName\x88\x01\x01\x12\x19\n" +
@@ -2952,7 +2960,9 @@ const file_user_service_proto_rawDesc = "" +
 	"\tinterests\x18\n" +
 	" \x01(\tH\aR\tinterests\x88\x01\x01\x12\x1b\n" +
 	"\x06gender\x18\v \x01(\tH\bR\x06gender\x88\x01\x01\x12\x1d\n" +
-	"\aaddress\x18\f \x01(\tH\tR\aaddress\x88\x01\x01B\f\n" +
+	"\aaddress\x18\f \x01(\tH\tR\aaddress\x88\x01\x01\x12 \n" +
+	"\tis_active\x18\r \x01(\bH\n" +
+	"R\bisActive\x88\x01\x01B\f\n" +
 	"\n" +
 	"_full_nameB\b\n" +
 	"\x06_emailB\b\n" +
@@ -2965,7 +2975,9 @@ const file_user_service_proto_rawDesc = "" +
 	"_interestsB\t\n" +
 	"\a_genderB\n" +
 	"\n" +
-	"\b_address\"\\\n" +
+	"\b_addressB\f\n" +
+	"\n" +
+	"_is_active\"\\\n" +
 	"\x19UpdateUserProfileResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12%\n" +
 	"\x04user\x18\x02 \x01(\v2\x11.user.UserProfileR\x04user\";\n" +

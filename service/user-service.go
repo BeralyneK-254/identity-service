@@ -557,7 +557,7 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 	// Check if at least one field is being updated
 	if req.FullName == nil && req.Email == nil && req.Phone == nil && req.Dob == nil &&
 		req.BusinessLicense == nil && req.ProfileImage == nil && req.Bio == nil &&
-		req.Interests == nil && req.Gender == nil && req.Address == nil && req.Location == "" {
+		req.Interests == nil && req.Gender == nil && req.Address == nil && req.Location == "" && req.IsActive == nil {
 		return nil, status.Error(codes.InvalidArgument, "at least one field must be updated")
 	}
 
@@ -570,7 +570,7 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 		return nil, status.Error(codes.Internal, "database error")
 	}
 
-	// Track if email or phone changed (for verification reset)
+	// Track if email or phone
 	emailChanged := false
 	phoneChanged := false
 
@@ -642,6 +642,10 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 		user.PhoneVerified = false
 	}
 
+	if req.IsActive != nil {
+		user.IsActive = *req.IsActive
+	}
+
 	// Save updated user profile
 	updatedUser, err := u.userServiceRepo.UpdateUserProfile(userID, user)
 	if err != nil {
@@ -668,6 +672,7 @@ func (u *UserServiceServiceServer) UpdateUserProfile(ctx context.Context, req *p
 		AccountStatus: updatedUser.AccountStatus,
 		Location:      updatedUser.Location,
 		ProfileImage:  &updatedUser.ProfileImage,
+		IsActive:      updatedUser.IsActive,
 		Bio:           &updatedUser.Bio,
 		Interests:     &updatedUser.Interests,
 		Gender:        &updatedUser.Gender,

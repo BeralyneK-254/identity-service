@@ -291,6 +291,7 @@ message UpdateUserProfileRequest {
   optional string interests = 10;
   optional string gender = 11;
   optional string address = 12;
+  optional bool is_active = 13;
 }
 
 message UpdateUserProfileResponse {
@@ -449,7 +450,7 @@ message GoogleSignInResponse {
 	string token = 1;
 	string refresh_token = 2;
 	string role = 3;
-	int32 bnb_id = 4; // Optional, only for BnB owners
+	int32 bnb_id = 4;
 }
 
 message LogoutRequest {
