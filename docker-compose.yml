@@ -1,0 +1,62 @@
+version: '3.9'
+
+services:
+  hk-user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hk-user-service
+    ports:
+      - "9090:9090"  # Ensure correct comment and mapping
+      # - "50050:50050"  # gRPC needed externally
+
+    environment:
+
+      SERVER_ADDRESS: "0.0.0.0:50050"
+
+      # JWT Configuration
+      JWT_KEY: "734873rgejhvasjhvdsaytdfadhasdvsghdasgcsaghxc"
+      JWT_PRIVATE_KEY: "2u2Uv2ZbGCvXq6MsFu8BxSg1MuZQevVav/YLop+LCxs="
+      TOKEN_TTL: "86400"
+      JWT_SECRET_KEY: "734873rgejhvasjhvdsaytdfadhasdvsghdasgcsaghxc"
+      JWT_REFRESH_KEY: "2u2Uv2ZbGCvXq6MsFu8BxSg1MuZQevVav/YLop+LCxs="
+      ACCESS_KEY: "2u2Uv2ZbGCvXq6MsFu8BxSg1MuZQevVav/YLop+LCxs="
+      
+      # # Database Configuration
+      # DB_HOST: "69.30.235.139"
+      # DB_PORT: "10243"
+      # DB_USERNAME: "admin"
+      # DB_PASSWORD: "bH3jMDM1"
+      # DB_NAME: "user_service"
+
+            # Database Configuration
+      DB_HOST: hkup-db-service
+      DB_PORT: 3306
+      MYSQL_USER: hkupuser
+      MYSQL_PASSWORD: hkuppass2030
+      MYSQL_DATABASE: auth_service_db
+
+      
+      # Redis Configuration
+      REDIS_HOST: "redis-ec" 
+      REDIS_PORT: "6379"
+
+      # SMTP for Email Services
+      SEND_EMAIL: "unitedzone.info@gmail.com"
+      EMAIL_PASSWORD: "nyhs ezua ylsg lvtz"
+      SMTP_SERVER: "smtp.gmail.com"
+      SMTP_PORT: "587"
+
+      # SMS Endpoints
+      AUTH_USERNAME: "254708044618"
+      AUTH_PASSWORD: "Daniel2024#"
+      SENDER_ID: "MAXGAS"
+      AUTH_URL: "https://auth.wasiliana.co.ke/auth/api-key"
+      SMS_TRANSACTIONAL: "https://sms-service.wasiliana.co.ke/message/send/transactional"
+
+    networks:
+      - e-c-deployerscript_e-commerce-network  # Ensure the network exists
+
+networks:
+  e-c-deployerscript_e-commerce-network: 
+    external: true  # Use the external 'e-c-deployerscript_e-commerce-network', ensure it exists

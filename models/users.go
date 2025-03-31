@@ -1,0 +1,38 @@
+package models
+
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
+
+type User struct {
+	UserID                int            `gorm:"primaryKey;autoIncrement" json:"user_id"`
+	FullName              string         `gorm:"size:255;not null" json:"full_name"`
+	Email                 string         `gorm:"size:255;unique;not null" json:"email"`
+	Phone                 string         `gorm:"size:20;unique;not null" json:"phone"`
+	Password              string         `gorm:"not null" json:"-"`
+	RoleID                int32          `gorm:"not null;default:1" json:"role_id"`
+	DOB                   time.Time      `gorm:"not null" json:"dob"`
+	EmailVerified         bool           `gorm:"default:false" json:"email_verified"`
+	EmailVerificationCode string         `gorm:"size:6" json:"-"`
+	PhoneVerified         bool           `gorm:"default:false" json:"phone_verified"`
+	PhoneVerificationCode string         `gorm:"size:6" json:"-"`
+	AccountStatus         int32          `gorm:"default:1" json:"account_status"`
+	PassResetCode         string         `gorm:"size:20" json:"-"`
+	Location              string         `gorm:"size:255" json:"location"`
+	IsActive              bool           `gorm:"default:true" json:"is_active"`
+	CreatedAt             time.Time      `gorm:"autoCreateTime" json:"created_at"`
+	UpdatedAt             time.Time      `gorm:"autoUpdateTime" json:"updated_at"`
+	DeletedAt             gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+	ProfileImage          string         `gorm:"size:255" json:"profile_image"` // Add this field for Cloudinary URL
+	Bio                   string         `gorm:"type:text"`                     // Added Bio field
+	Interests             string         `gorm:"type:text"`                     // Added Interests field
+}
+
+type UserDeletionLog struct {
+	ID        uint `gorm:"primaryKey"`
+	UserID    int  `gorm:"index"`
+	DeletedAt time.Time
+	Reason    string `gorm:"size:255"`
+}

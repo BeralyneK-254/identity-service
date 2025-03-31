@@ -1,0 +1,391 @@
+syntax = "proto3";
+
+package user;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";      
+
+option go_package = "hook-up-system/user-service/proto;proto";
+
+service UserService {
+  // Base user endpoints
+  rpc RegisterUser(RegisterUserRequest) returns (RegisterUserResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/register"
+      body: "*"
+    };
+  }  
+  rpc LoginUser (LoginUserRequest) returns (LoginUserResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/login"
+      body: "*"
+    };
+  }
+  rpc GetUserProfile(GetUserProfileRequest) returns (UserProfile){
+    option (google.api.http) = {
+      post: "/v1/auth/get-userprofile"
+      body: "*"
+    };
+  }
+  
+  rpc UpdateUserProfile(UpdateUserProfileRequest) returns (UpdateUserProfileResponse){
+    option (google.api.http) = {
+      patch: "/v1/auth/update-userprofile"
+      body: "*"
+    };  
+  }
+  
+  // Verification endpoints
+  rpc SendEmailVerificationCode(SendEmailVerificationCodeRequest) returns (SendEmailVerificationCodeResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/send-email-verification"
+      body: "*"
+    };
+  }
+
+  rpc SendPhoneVerificationCode(SendPhoneVerificationCodeRequest) returns (SendPhoneVerificationCodeResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/send-phone-verification"
+      body: "*"
+    };
+  }
+
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/verify-email"
+      body: "*"
+    };
+  }
+
+  rpc VerifyPhone(VerifyPhoneRequest) returns (VerifyPhoneResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/verify-phone"
+      body: "*"
+    };
+  }
+  
+  // Security endpoints
+  rpc UpdateAccountStatus(UpdateAccountStatusRequest) returns (UpdateAccountStatusResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/account-status"
+      body: "*"
+    };
+  }
+
+  rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/request-passreset"
+      body: "*"
+    };
+  }
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/reset-password"
+      body: "*"
+    };
+  }
+  
+  // User management endpoints
+  rpc GetAllUsers(GetAllUsersRequest) returns (GetAllUsersResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/get-all-users"
+      body: "*"
+    };
+  }
+
+  rpc GetUserByPhone(GetUserByPhoneRequest) returns (UserProfile){
+    option (google.api.http) = {
+      post: "/v1/auth/userby-phone"
+      body: "*"
+    };
+  }
+
+  rpc SoftDeleteUser(SoftDeleteUserRequest) returns (SoftDeleteUserResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/softdelete-user"
+      body: "*"
+    };
+  }
+
+  rpc RestoreUser(RestoreUserRequest) returns (RestoreUserResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/restore-user"
+      body: "*"
+    };
+  }
+  
+  // Role-specific registration endpoints
+  rpc RegisterAdmin (RegisterAdminRequest) returns (RegisterAdminResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/register"
+      body: "*"
+    };
+  }
+  rpc RegisterCustomerCare(RegisterCustomerCareRequest) returns (RegisterAdminResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/register-customer"
+      body: "*"
+    };
+  }
+  rpc RegisterBnBOwner(RegisterBnBOwnerRequest) returns (RegisterAdminResponse){
+    option (google.api.http) = {
+      post: "/v1/auth/register-bnbowner"
+      body: "*"
+    };
+  }
+}
+
+enum UserRole {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_ADMIN = 1;
+  ROLE_CUSTOMER_CARE = 2;
+  ROLE_CUSTOMER = 3;
+  ROLE_BNB_OWNER = 4;
+}
+
+message UserProfile {
+  string user_id = 1;
+  string full_name = 2;
+  string email = 3;
+  string phone = 4;
+  bool phone_verified = 5;
+  bool email_verified = 6;
+  UserRole role = 7;
+  string dob = 8;
+  int32 account_status = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  google.protobuf.Timestamp deleted_at = 12;
+  bool is_active = 13;
+  optional bool business_license_verified = 14;
+  string location = 15;
+  optional string profile_image = 16;
+  optional string bio = 17; // Added bio field
+  optional string interests = 18; // Added interests field
+}
+
+// Base registration - UPDATED WITH LOCATION FIELD
+message RegisterUserRequest {
+  string full_name = 1;
+  string email = 2;
+  string phone = 3;
+  string password = 4;
+  string dob = 5;
+  string location = 6;
+  optional string bio = 7; // Added bio field
+  optional string interests = 8; // Added interests field
+}
+
+message RegisterUserResponse {
+  string user_id = 1;
+  string message = 2;
+  UserRole role = 3;
+}
+
+// Admin registration
+message RegisterAdminRequest {
+  string full_name = 1;
+  string email = 2;
+  string phone = 3;
+  string password = 4;
+  string dob = 5;
+  string admin_secret = 6;
+  string location = 7;
+  optional string bio = 8; // Added bio field
+  optional string interests = 9; // Added interests field
+}
+
+// Customer care registration
+message RegisterCustomerCareRequest {
+  string full_name = 1;
+  string email = 2;
+  string phone = 3;
+  string password = 4;
+  string dob = 5;
+  string admin_secret = 6;
+  string location = 7;
+  optional string bio = 8; // Added bio field
+  optional string interests = 9; // Added interests field
+}
+
+// BnB owner registration
+message RegisterBnBOwnerRequest {
+  string full_name = 1;
+  string email = 2;
+  string phone = 3;
+  string password = 4;
+  string dob = 5;
+  string business_license = 6;
+  optional string admin_notes = 7;
+  string location = 8;
+  optional string bio = 9; // Added bio field
+  optional string interests = 10; // Added interests field
+}
+
+// Shared response for privileged registrations
+message RegisterAdminResponse {
+  string user_id = 1;
+  string message = 2;
+  UserRole role = 3;
+  google.protobuf.Timestamp verification_expires_at = 4;
+}
+
+// Login
+message LoginUserRequest {
+  string email_or_phone = 1;
+  string password = 2;
+}
+
+message LoginUserResponse {
+  string token = 1;
+  string refresh_token = 2;
+  UserRole role = 3;
+  optional int64 bnb_id = 4;
+}
+
+// Profile management
+message GetUserProfileRequest {
+  string user_id = 1;
+}
+
+message UpdateUserProfileRequest {
+  string user_id = 1;
+  optional string full_name = 2;
+  optional string email = 3;
+  optional string phone = 4;
+  optional string dob = 5;
+  optional string business_license = 6;
+  string location = 7;
+  optional string profile_image = 8;
+  optional string bio = 9; // Added bio field
+  optional string interests = 10; // Added interests field
+}
+
+message UpdateUserProfileResponse {
+  string message = 1;
+  UserProfile user = 2;
+}
+
+// Verification
+message SendEmailVerificationCodeRequest {
+  string user_id = 1;
+}
+
+message SendEmailVerificationCodeResponse {
+  string user_id = 1;
+  string message = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  string email = 4;
+  int32 expiry_minutes = 5;
+}
+
+message SendPhoneVerificationCodeRequest {
+  string user_id = 1;
+}
+
+message SendPhoneVerificationCodeResponse {
+  string user_id = 1;
+  string message = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  string phone = 4;
+  int32 expiry_minutes = 5;
+}
+
+message VerifyEmailRequest {
+  string user_id = 1;
+  string code = 2;
+}
+
+message VerifyEmailResponse {
+  string user_id = 1;
+  string message = 2;
+  bool email_verified = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+message VerifyPhoneRequest {
+  string user_id = 1;
+  string otp = 2;
+}
+
+message VerifyPhoneResponse {
+  string user_id = 1;
+  string message = 2;
+  bool phone_verified = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+// Account status
+message UpdateAccountStatusRequest {
+  string user_id = 1;
+  int32 status = 2;
+  optional string reason = 3;
+}
+
+message UpdateAccountStatusResponse {
+  string message = 1;
+  int32 new_status = 2;
+}
+
+// Password reset
+message RequestPasswordResetRequest {
+  string email_or_phone = 1;
+}
+
+message RequestPasswordResetResponse {
+  string message = 1;
+  string delivery_method = 2;
+  int32 code_expiry_minutes = 3;
+}
+
+message ResetPasswordRequest {
+  string email_or_phone = 1;
+  string reset_code = 2;
+  string new_password = 3;
+}
+
+message ResetPasswordResponse {
+  string message = 1;
+  bool success = 2;
+}
+
+// User management
+message GetAllUsersRequest {
+  bool include_deleted = 1;
+  optional UserRole role_filter = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message GetAllUsersResponse {
+  repeated UserProfile users = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message GetUserByPhoneRequest {
+  string phone = 1;
+  bool include_deleted = 2;
+}
+
+// Soft delete
+message SoftDeleteUserRequest {
+  string user_id = 1;
+  string reason = 2;
+}
+
+message SoftDeleteUserResponse {
+  string message = 1;
+  google.protobuf.Timestamp deleted_at = 2;
+}
+
+// Restore
+message RestoreUserRequest {
+  string user_id = 1;
+}
+
+message RestoreUserResponse {
+  string message = 1;
+  bool is_active = 2;
+}
