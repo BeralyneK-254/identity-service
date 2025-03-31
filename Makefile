@@ -7,6 +7,5 @@ generate:
 		--go-grpc_out=$(PROTO_DIR) --go-grpc_opt=paths=source_relative \
 		--grpc-gateway_out=$(PROTO_DIR) --grpc-gateway_opt=paths=source_relative \
 		$(PROTO_DIR)/user-service.proto
-		
 
 # Run `make generate` to generate the gRPC client
